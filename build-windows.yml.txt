@@ -1,0 +1,37 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.14'
+
+      - name: Install build deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install pandas openpyxl pywin32 pyinstaller
+
+      - name: Run PyInstaller
+        run: |
+          python -m PyInstaller --onefile --name jyuryo_app --add-data "休日工事安全立会計画.xlsm;." --hidden-import=win32com --hidden-import=pythoncom --hidden-import=pywintypes jyuryo_app.py
+
+      - name: Create artifact zip
+        run: |
+          powershell -Command "Compress-Archive -Path dist\jyuryo_app.exe -DestinationPath jyuryo_app_windows.zip -Force"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jyuryo_app_windows
+          path: jyuryo_app_windows.zip
